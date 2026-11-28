@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El Preguntón</title>
+<meta name="theme-color" content="#1b1640">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23ffcf3f'/><text x='50' y='72' font-size='64' text-anchor='middle' font-family='Arial' font-weight='bold' fill='%231b1640'>?</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1b1640; --bg2:#262061; --card:#2f2873; --line:rgba(255,255,255,.12);
+  --ink:#fff; --mute:#b9b3e6; --sun:#ffcf3f; --sun-ink:#2a1d00;
+  --o0:#ff5a5f; --o1:#16b3a3; --o2:#ffa62b; --o3:#8b5cf6;
+  --ok:#22c55e; --bad:#ef4444; --r:18px;
+  font-family:"Baloo 2", ui-rounded, "Segoe UI", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink)}
+body{
+  background:
+    radial-gradient(circle at 15% 10%, rgba(139,92,246,.35), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(22,179,163,.25), transparent 45%),
+    radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0/22px 22px,
+    var(--bg);
+  background-attachment:fixed; min-height:100dvh; -webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3{margin:.2em 0;line-height:1.1}
+p{margin:.4em 0}
+a{color:var(--sun)}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{
+  width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);
+  background:rgba(0,0,0,.25);outline:none;font-size:1.05rem
+}
+input:focus,select:focus,textarea:focus{border-color:var(--sun)}
+select option{background:var(--bg2)}
+label{display:block;font-weight:600;color:var(--mute);font-size:.95rem}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;
+  padding:12px 20px;border-radius:14px;font-weight:800;font-size:1.05rem;text-decoration:none;
+  color:var(--ink);background:var(--card);box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .08s, box-shadow .08s
+}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sun{background:var(--sun);color:var(--sun-ink)}
+.btn.violet{background:var(--o3)}
+.btn.ghost{background:transparent;border:2px solid var(--line);box-shadow:none}
+.btn.danger{background:transparent;border:2px solid var(--bad);color:#ffb4b4;box-shadow:none}
+.btn.big{padding:16px 28px;font-size:1.3rem;border-radius:18px}
+.btn.sm{padding:8px 12px;font-size:.92rem}
+.icon{background:rgba(255,255,255,.1);border:0;border-radius:12px;width:44px;height:44px;font-size:1.2rem;cursor:pointer}
+.card{background:rgba(47,40,115,.85);border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(6px)}
+.stack>*+*{margin-top:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>label{flex:1;min-width:120px}
+.hide{display:none!important}
+.hint{color:var(--mute);font-size:.95rem;text-align:center}
+.back{display:inline-block;color:var(--mute);text-decoration:none;font-weight:700;margin-bottom:6px}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:60vh;padding:20px}
+.emoji{font-size:5rem;line-height:1}
+.spinner{width:42px;height:42px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--sun);animation:spin 1s linear infinite;margin:30px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes slidein{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+.bounce{animation:bounce 1.6s ease-in-out infinite}
+.pop{animation:pop .45s ease-out both}
+.spin{animation:spin 2.4s linear infinite;display:inline-block}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#111;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;z-index:99;transition:transform .25s;max-width:90vw;text-align:center}
+#toast.on{transform:translateX(-50%) translateY(0)}
+.net{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--bad);padding:6px 14px;border-radius:999px;font-weight:700;z-index:50}
+
+/* ---------- Inicio ---------- */
+main{padding:20px;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.narrow{max-width:560px;margin:0 auto}
+.wide{max-width:1100px;margin:0 auto}
+.home{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:16px;min-height:100dvh;justify-content:center}
+.logo{text-align:center}
+.logo .q{
+  display:inline-grid;place-items:center;width:110px;height:110px;border-radius:32px;background:var(--sun);color:var(--bg);
+  font-size:5.2rem;font-weight:800;transform:rotate(-8deg);box-shadow:0 10px 0 #c99a12, 0 20px 40px rgba(0,0,0,.4);animation:bounce 2.4s ease-in-out infinite
+}
+.logo h1{font-size:2.8rem;margin-top:20px;letter-spacing:-.5px}
+.logo p{color:var(--mute);font-size:1.1rem}
+.join-quick .row input{flex:1;font-size:1.6rem;text-align:center;letter-spacing:.3em;font-weight:800;min-width:0}
+.avatars{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.avb{font-size:1.9rem;height:56px;border-radius:14px;border:2px solid var(--line);background:rgba(0,0,0,.2);cursor:pointer}
+.avb.on{border-color:var(--sun);background:rgba(255,207,63,.18);transform:scale(1.08)}
+
+/* ---------- Opciones ---------- */
+.opt{background:var(--c);color:#fff}
+.o0{--c:var(--o0)} .o1{--c:var(--o1)} .o2{--c:var(--o2)} .o3{--c:var(--o3)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+.opts .opt{
+  border:0;border-radius:18px;padding:14px;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-weight:800;font-size:1.15rem;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.3);text-align:center;line-height:1.15;transition:transform .1s, opacity .2s
+}
+.opts .opt b{font-size:2.2rem;line-height:1}
+.opts .opt:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.opts .opt:disabled{opacity:.35}
+.opts.two .opt{min-height:160px}
+
+/* ---------- Jugador ---------- */
+.player{max-width:640px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
+.pbar{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.25);border-radius:14px;padding:8px 14px;font-weight:800;font-size:1.1rem}
+.pbar #pscore{background:var(--sun);color:var(--sun-ink);padding:2px 12px;border-radius:999px}
+.pview{flex:1;display:flex;flex-direction:column}
+.pq{flex:1;display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.qmeta{color:var(--mute);font-weight:700;text-align:center}
+.timer{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--sun);border-radius:99px;transform-origin:left}
+.ptext{font-size:1.35rem;text-align:center}
+.listen{text-align:center;color:var(--sun);font-weight:700}
+.ready{text-align:center;font-size:1.6rem;font-weight:800;color:var(--sun)}
+.chosen{padding:12px 20px;border-radius:14px;font-weight:800;font-size:1.2rem;margin-top:10px}
+.result.ok h2{color:#7cf0a5}
+.result.bad h2{color:#ffb4b4}
+.gain{font-size:2.6rem;font-weight:800;background:var(--ok);padding:4px 22px;border-radius:999px;animation:pop .5s .15s both}
+.streak{font-size:1.3rem;font-weight:800;color:var(--sun)}
+.explain{background:rgba(255,207,63,.12);border:2px dashed rgba(255,207,63,.5);border-radius:16px;padding:12px 16px;font-size:1.1rem;max-width:720px;margin:12px auto 0;text-align:left}
+.big-rank{font-size:6rem;font-weight:800;line-height:1;color:var(--sun);margin:0}
+.score{font-size:1.8rem;font-weight:800}
+
+/* ---------- Anfitrión ---------- */
+.host{max-width:1400px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:14px 24px}
+.htop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:1.3rem}
+.hcode{background:rgba(0,0,0,.3);padding:6px 16px;border-radius:999px;font-weight:700;color:var(--mute)}
+.hcode b{color:var(--sun);font-size:1.3rem;letter-spacing:.12em}
+.htools{display:flex;gap:8px}
+.hview{flex:1;display:flex;flex-direction:column;gap:18px;padding:10px 0}
+.lobby{display:flex;gap:30px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
+.joinbox{text-align:center;background:rgba(0,0,0,.25);border-radius:24px;padding:20px 40px}
+.joinbox p{color:var(--mute);font-size:1.3rem;margin:0}
+.url{font-size:clamp(1.3rem,3vw,2.2rem);font-weight:800;word-break:break-all}
+.bigcode{font-size:clamp(4rem,12vw,9rem);font-weight:800;letter-spacing:.12em;color:var(--sun);line-height:1;text-shadow:0 8px 0 rgba(0,0,0,.3)}
+.qr{background:#fff;border-radius:20px;padding:12px;width:clamp(170px,22vw,260px);aspect-ratio:1}
+.qr svg,.qr img{width:100%;height:100%;display:block}
+.qtitle{text-align:center;font-size:1.8rem;color:var(--mute)}
+.players{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;min-height:70px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:6px 16px 6px 8px;font-weight:800;font-size:1.25rem;border:0;cursor:pointer;color:var(--ink)}
+.chip.new{animation:pop .35s both}
+.chip .a{font-size:1.8rem}
+.chip.off{opacity:.4}
+.chip.done{background:var(--ok)}
+.actions{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.actions span{color:var(--mute);font-weight:700;font-size:1.2rem}
+.qhead{display:flex;justify-content:space-between;align-items:center}
+.pill{background:rgba(0,0,0,.3);padding:8px 18px;border-radius:999px;font-weight:800;font-size:1.3rem;min-width:90px;text-align:center}
+.ring{position:relative;width:110px;height:110px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .track{stroke:rgba(255,255,255,.12)}
+.ring .prog{stroke:var(--sun);stroke-linecap:round;stroke-dasharray:276.46;transition:stroke .3s}
+.ring.ready .prog{stroke:var(--o1)}
+.ring.hurry .prog{stroke:var(--o0)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:2.6rem;font-weight:800}
+.qtext{text-align:center;font-size:clamp(1.8rem,4vw,3.2rem);max-width:1100px;margin:0 auto;background:rgba(255,255,255,.95);color:#1b1640;border-radius:22px;padding:16px 28px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.qtext.sm{font-size:clamp(1.4rem,3vw,2.2rem)}
+.qmedia{display:flex;justify-content:center;align-items:center;gap:20px;min-height:0;flex-wrap:wrap}
+.qmedia img{max-height:32vh;max-width:90%;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.yt.show{width:min(560px,90vw);aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.yt.show iframe{width:100%;height:100%}
+.yt.hidden{position:absolute;width:200px;height:120px;left:-9999px;top:0;opacity:.01;pointer-events:none}
+.eq{display:flex;align-items:flex-end;gap:8px;height:120px;padding:10px 24px;background:rgba(0,0,0,.25);border-radius:20px}
+.eq i{width:18px;background:var(--sun);border-radius:6px;animation:eq 0.9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.15s;background:var(--o0)}
+.eq i:nth-child(3){animation-delay:.3s;background:var(--o1)}
+.eq i:nth-child(4){animation-delay:.45s;background:var(--o3)}
+.eq i:nth-child(5){animation-delay:.6s;background:var(--o2)}
+.eq span{font-size:2rem;font-weight:800;margin-left:12px;align-self:center}
+.eq.paused i{animation-play-state:paused}
+@keyframes eq{0%,100%{height:20%}50%{height:100%}}
+.hopts{display:grid;grid-template-columns:1fr 1fr;gap:16px;transition:opacity .3s}
+.hopts.wait{opacity:.25}
+.hopts .opt{border-radius:18px;padding:18px 22px;font-size:clamp(1.3rem,2.6vw,2.1rem);font-weight:800;display:flex;align-items:center;gap:16px;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.hopts .opt b{font-size:1.5em;width:1.2em;text-align:center}
+.bars{display:flex;gap:18px;justify-content:center;align-items:flex-end;height:min(42vh,380px);margin-top:10px}
+.barcol{flex:1;max-width:260px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.bar{background:var(--c);border-radius:14px 14px 4px 4px;height:calc(14px + var(--h) * (100% - 90px));min-height:14px;position:relative;animation:grow .7s ease-out both;transform-origin:bottom}
+.bar span{position:absolute;top:-38px;left:0;right:0;text-align:center;font-weight:800;font-size:1.8rem}
+.blabel{border-radius:12px;padding:10px;font-weight:800;font-size:1.15rem;text-align:center;min-height:60px;display:flex;align-items:center;justify-content:center;gap:6px}
+.barcol.wrong{opacity:.4}
+.barcol.right .blabel{outline:4px solid #fff}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.board{list-style:none;padding:0;margin:0 auto;width:min(820px,100%);display:flex;flex-direction:column;gap:12px}
+.board li{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:12px 20px;font-size:1.6rem;font-weight:800;animation:slidein .45s var(--d,0ms) both}
+.board li:first-child{background:var(--sun);color:var(--sun-ink)}
+.board .pos{width:40px;opacity:.7}
+.board .av{font-size:2rem}
+.board .nm{flex:1}
+.board .plus{font-size:1.1rem;background:var(--ok);color:#fff;padding:2px 10px;border-radius:999px}
+.board .fire{font-size:1.1rem}
+.board.small li{font-size:1.2rem;padding:8px 16px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin-top:20px}
+.pod{width:min(220px,28vw);text-align:center;animation:pop .6s both}
+.pod .pav{font-size:4rem;line-height:1.1}
+.pod .nm{font-weight:800;font-size:1.6rem}
+.pod .sc{color:var(--mute);font-weight:700;font-size:1.2rem}
+.pod .step{margin-top:8px;border-radius:16px 16px 0 0;display:grid;place-items:center;font-size:3.5rem;font-weight:800;color:rgba(0,0,0,.45)}
+.pod.p1 .step{height:200px;background:var(--sun)}
+.pod.p2 .step{height:140px;background:#cfd6e6}
+.pod.p3 .step{height:100px;background:#e0a56b}
+.pod.p1{animation-delay:.6s} .pod.p2{animation-delay:.3s}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+
+/* ---------- Elegir cuestionario ---------- */
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:16px}
+.qcard{background:var(--card);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent}
+.qcard.mine{border-color:rgba(255,207,63,.45)}
+.qcard h3{font-size:1.35rem}
+.qcard p{color:var(--mute);flex:1}
+.qcard .meta{font-size:.9rem;color:var(--mute);font-weight:700}
+.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;cursor:pointer}
+.check input{width:22px;height:22px;margin:0;accent-color:var(--sun)}
+.section-t{margin:22px 0 4px;color:var(--mute);font-size:1rem;text-transform:uppercase;letter-spacing:.08em}
+
+/* ---------- Editor ---------- */
+.qed{background:var(--card);border-radius:var(--r);border:1px solid var(--line);overflow:hidden}
+.qed+.qed{margin-top:12px}
+.qed-h{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;font-weight:700}
+.qed-h .n{background:var(--sun);color:var(--sun-ink);border-radius:10px;min-width:32px;height:32px;display:grid;place-items:center;font-weight:800}
+.qed-h .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qed-h .t.empty{color:var(--mute);font-style:italic}
+.qed-h .tags{font-size:1.1rem}
+.qed-b{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
+.optrow{display:flex;gap:8px;align-items:center}
+.optrow .sw{width:38px;height:44px;border-radius:10px;display:grid;place-items:center;font-weight:800;flex:none;background:var(--c)}
+.optrow input[type=text]{flex:1}
+.optrow .rc{display:flex;align-items:center;gap:4px;font-size:.85rem;color:var(--mute);flex:none;cursor:pointer}
+.optrow .rc input{width:22px;height:22px;accent-color:var(--ok)}
+.extra{border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.ai summary{cursor:pointer;font-weight:800;font-size:1.15rem;list-style:none}
+.ai summary::-webkit-details-marker{display:none}
+.ai[open] summary{margin-bottom:12px}
+.savebar{position:sticky;bottom:0;display:flex;gap:10px;justify-content:center;padding:12px;margin:20px -20px -30px;background:linear-gradient(transparent,var(--bg) 30%);flex-wrap:wrap}
+.note{font-size:.9rem;color:var(--mute)}
+.banner{background:rgba(255,207,63,.15);border-left:4px solid var(--sun);padding:10px 14px;border-radius:10px;margin:10px 0}
+.ytprev{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+.ytprev iframe{width:100%;height:100%}
+
+@media (max-width:700px){
+  .host{padding:10px}
+  .hopts{grid-template-columns:1fr}
+  .bars{gap:8px}
+  .blabel{font-size:.95rem}
+  .board li{font-size:1.2rem}
+  .ring{width:80px;height:80px}
+  .ring b{font-size:1.8rem}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $("#app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmt = (n) => Number(n || 0).toLocaleString("es-CL");
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const rid = (n) => { const a = "abcdefghijkmnpqrstuvwxyz23456789"; return Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => a[x % a.length]).join(""); };
+const AVATARS = ["🦊","🐼","🐸","🦁","🐯","🐨","🐵","🦄","🐙","🐢","🐧","🦖","🐝","🐱","🐶","🐰","🦉","🐳","🦜","🐞","🌵","🍕","🚀","⚽"];
+const SHAPES = ["★", "●", "▲", "◆"];
+const optClass = (q, i) => q.type === "tf" ? (i === 0 ? "o1" : "o0") : "o" + i;
+const shape = (q, i) => q.type === "tf" ? (i === 0 ? "✔" : "✖") : SHAPES[i];
+let muted = store.get("pg_mute", false);
+
+function toast(msg, ms = 2800) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), ms);
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, {
+    method: opts.method || "GET",
+    headers: opts.body ? { "content-type": "application/json" } : {},
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error(d.error || "Error " + r.status); e.status = r.status; throw e; }
+  return d;
+}
+const clock = {
+  off: null,
+  sync(now) { const o = now - Date.now(); this.off = this.off == null ? o : this.off * 0.7 + o * 0.3; },
+  now() { return Date.now() + (this.off || 0); },
+};
+function wsUrl(code, params) {
+  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${code}?${new URLSearchParams(params)}`;
+}
+function connect(url, onMsg, onStatus) {
+  let ws, closed = false, tries = 0, pingT;
+  function open() {
+    ws = new WebSocket(url);
+    ws.onopen = () => {
+      tries = 0; onStatus && onStatus(true);
+      clearInterval(pingT); pingT = setInterval(() => { try { ws.send('{"t":"ping"}'); } catch {} }, 20000);
+    };
+    ws.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.now) clock.sync(m.now);
+      if (m.t === "error") closed = true;
+      onMsg(m);
+    };
+    ws.onclose = () => {
+      clearInterval(pingT);
+      if (!closed) { onStatus && onStatus(false); setTimeout(open, Math.min(6000, 400 * 2 ** tries++)); }
+    };
+  }
+  open();
+  return {
+    send(o) { if (ws.readyState !== 1) return false; ws.send(JSON.stringify(o)); return true; },
+    close() { closed = true; clearInterval(pingT); try { ws.close(); } catch {} },
+  };
+}
+
+/* ---------- sonidos ---------- */
+let actx;
+function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }
+function beep(f = 660, d = 0.12, type = "sine", vol = 0.15) {
+  if (muted || !actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d);
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+}
+const jingle = (notes, gap = 130) => notes.forEach((n, i) => setTimeout(() => beep(n, 0.2, "triangle", 0.18), i * gap));
+
+/* ---------- YouTube ---------- */
+let ytApi;
+function loadYT() {
+  if (window.YT && YT.Player) return Promise.resolve();
+  if (!ytApi) ytApi = new Promise((res) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev && prev(); res(); };
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+  });
+  return ytApi;
+}
+async function makeYT(el, m, { controls = 0 } = {}) {
+  await loadYT();
+  if (!el.isConnected) return null;
+  return new Promise((res) => {
+    const p = new YT.Player(el, {
+      width: "100%", height: "100%", videoId: m.youtube,
+      playerVars: { start: m.start || 0, end: (m.start || 0) + (m.duration || 15), controls, playsinline: 1, rel: 0, disablekb: controls ? 0 : 1, fs: 0, iv_load_policy: 3 },
+      events: { onReady: () => res(p), onError: () => res(null) },
+    });
+  });
+}
+function parseYT(v) {
+  const s = String(v || "").trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  const m = s.match(/youtu\.be\/([\w-]{11})/) || s.match(/[?&]v=([\w-]{11})/) || s.match(/\/(?:embed|shorts|live|v)\/([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function ytStartFromUrl(v) {
+  const m = String(v || "").match(/[?&#]t=(\d+h)?(\d+m)?(\d+)s?/);
+  if (!m) return null;
+  return (parseInt(m[1]) || 0) * 3600 + (parseInt(m[2]) || 0) * 60 + (parseInt(m[3]) || 0);
+}
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const parseMMSS = (v) => {
+  const p = String(v || "").trim().split(":").map((x) => parseInt(x) || 0);
+  return p.length === 1 ? p[0] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 3600 + p[1] * 60 + p[2];
+};
+
+/* ---------- router ---------- */
+let cleanup = null;
+function route() {
+  if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
+  window.scrollTo(0, 0);
+  const h = location.hash.slice(1) || "/";
+  const [p, qs] = h.split("?");
+  const q = new URLSearchParams(qs || "");
+  const parts = p.split("/").filter(Boolean);
+  if (!parts.length) return Home();
+  if (parts[0] === "join") return Join(q.get("c") || "");
+  if (parts[0] === "play" && parts[1]) return Play(parts[1]);
+  if (parts[0] === "host" && parts[1]) return Host(parts[1]);
+  if (parts[0] === "host") return HostPick();
+  if (parts[0] === "edit") return Editor(parts[1] || "new");
+  Home();
+}
+addEventListener("hashchange", route);
+
+/* ---------- Inicio ---------- */
+function Home() {
+  app.innerHTML = `
+  <main class="home">
+    <div class="logo"><span class="q">?</span><h1>El Preguntón</h1><p>Trivia en vivo para jugar y aprender en familia</p></div>
+    <form class="card stack join-quick" id="jf">
+      <label>¿Tienes un código de sala?</label>
+      <div class="row"><input id="jc" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off"><button class="btn sun">Unirme</button></div>
+    </form>
+    <a class="btn big violet" href="#/host">📺 Ser anfitrión</a>
+    <a class="btn ghost" href="#/edit/new">✏️ Crear un cuestionario</a>
+    <p class="hint">El anfitrión abre la sala en la TV o el computador. Los demás se unen desde su celular con el código.</p>
+  </main>`;
+  $("#jf").onsubmit = (e) => {
+    e.preventDefault();
+    const c = $("#jc").value.trim();
+    if (!/^\d{4}$/.test(c)) return toast("El código tiene 4 números");
+    location.hash = "#/join?c=" + c;
+  };
+}
+
+/* ---------- Unirse ---------- */
+function Join(code) {
+  const saved = store.get("pg_me", { name: "", avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)] });
+  let avatar = saved.avatar;
+  app.innerHTML = `<main class="narrow">
+    <a class="back" href="#/">‹ Inicio</a>
+    <h2>Unirme a la partida</h2>
+    <form id="f" class="card stack">
+      <label>Código de sala<input id="c" inputmode="numeric" maxlength="4" value="${esc(code)}" placeholder="1234" autocomplete="off"></label>
+      <label>Tu nombre<input id="n" maxlength="18" value="${esc(saved.name)}" placeholder="Ej: Tata Juan" autocomplete="nickname"></label>
+      <label>Elige tu personaje</label>
+      <div class="avatars">${AVATARS.map((a) => `<button type="button" class="avb ${a === avatar ? "on" : ""}" data-a="${a}">${a}</button>`).join("")}</div>
+      <button class="btn big sun" style="width:100%">¡Entrar! 🚀</button>
+    </form></main>`;
+  $$(".avb").forEach((b) => (b.onclick = () => { avatar = b.dataset.a; $$(".avb").forEach((x) => x.classList.toggle("on", x === b)); }));
+  $("#f").onsubmit = (e) => {
+    e.preventDefault();
+    const c = $("#c").value.trim(), n = $("#n").value.trim();
+    if (!/^\d{4}$/.test(c)) return toast("El código tiene 4 números");
+    if (!n) return toast("Escribe tu nombre");
+    store.set("pg_me", { name: n, avatar });
+    location.hash = "#/play/" + c;
+  };
+  if (!code) $("#c").focus();
+}
+
+/* ---------- Jugador ---------- */
+function Play(code) {
+  const me = store.get("pg_me", null);
+  if (!me || !me.name) { location.hash = "#/join?c=" + code; return; }
+  let pid = store.get("pg_pid", null);
+  if (!pid) { pid = rid(16); store.set("pg_pid", pid); }
+  let st = null, key = "", raf = 0;
+  app.innerHTML = `<main class="player">
+    <div class="pbar"><span id="pme">${esc(me.avatar)} ${esc(me.name)}</span><span id="pscore">0 pts</span></div>
+    <div id="pv" class="pview"><div class="center"><div class="spinner"></div><p>Conectando a la sala ${esc(code)}…</p></div></div>
+    <div id="net" class="net hide">Reconectando…</div></main>`;
+  const sock = connect(wsUrl(code, { role: "player", pid, name: me.name, avatar: me.avatar }), (m) => {
+    if (m.t === "error") {
+      cancelAnimationFrame(raf);
+      $("#pv").innerHTML = `<div class="center"><div class="emoji">😕</div><h2>${esc(m.msg)}</h2><a class="btn sun" href="#/join?c=${esc(code)}">Volver</a></div>`;
+      return;
+    }
+    if (m.t !== "state") return;
+    st = m; render();
+  }, (ok) => $("#net") && $("#net").classList.toggle("hide", ok));
+  cleanup = () => { sock.close(); cancelAnimationFrame(raf); };
+
+  function render() {
+    const s = st, q = s.question, p = s.me;
+    if (p) { $("#pme").textContent = `${p.avatar} ${p.name}`; $("#pscore").textContent = fmt(p.score) + " pts"; }
+    const k = [s.phase, s.qi, !!s.answer].join("|");
+    if (k === key) return;
+    key = k; cancelAnimationFrame(raf);
+    const pv = $("#pv");
+    if (s.phase === "lobby") {
+      pv.innerHTML = `<div class="center"><div class="emoji bounce">${esc(p.avatar)}</div><h2>¡Estás dentro, ${esc(p.name)}!</h2><p>Mira la pantalla grande: el juego comienza pronto…</p></div>`;
+    } else if (s.phase === "question" && s.answer) {
+      const i = s.answer.choice;
+      pv.innerHTML = `<div class="center"><div class="emoji spin">⏳</div><h2>¡Respuesta enviada!</h2><p>Esperando a los demás…</p><div class="chosen opt ${optClass(q, i)}">${shape(q, i)} ${esc(q.options[i])}</div></div>`;
+    } else if (s.phase === "question") {
+      pv.innerHTML = `<div class="pq">
+        <div class="qmeta">Pregunta ${s.qi + 1} de ${s.total}</div>
+        <div class="timer"><i id="tbar"></i></div>
+        <h3 class="ptext">${esc(q.text)}</h3>
+        ${q.media && !q.media.show ? '<p class="listen">🎧 ¡Escucha la pantalla grande!</p>' : ""}
+        ${q.media && q.media.show ? '<p class="listen">📺 ¡Mira la pantalla grande!</p>' : ""}
+        <div id="ready" class="ready">¡Prepárate!</div>
+        <div class="opts ${q.options.length === 2 ? "two" : ""}">${q.options.map((o, i) =>
+          `<button class="opt ${optClass(q, i)}" data-i="${i}" disabled><b>${shape(q, i)}</b><span>${esc(o)}</span></button>`).join("")}</div>
+      </div>`;
+      $$(".opts .opt", pv).forEach((b) => (b.onclick = () => {
+        const i = +b.dataset.i;
+        if (!sock.send({ t: "answer", qi: s.qi, choice: i })) return toast("Sin conexión, intenta de nuevo");
+        navigator.vibrate && navigator.vibrate(30);
+        $$(".opts .opt", pv).forEach((x) => (x.disabled = true));
+        b.style.opacity = 1; b.style.outline = "4px solid #fff";
+      }));
+      const tick = () => {
+        const now = clock.now(), bar = $("#tbar"), rd = $("#ready");
+        if (!bar) return;
+        if (now < s.qStart) {
+          rd.textContent = "¡Prepárate! " + Math.ceil((s.qStart - now) / 1000);
+          bar.style.transform = "scaleX(1)";
+        } else {
+          if (!rd.classList.contains("hide")) { rd.classList.add("hide"); $$(".opts .opt", pv).forEach((x) => (x.disabled = false)); }
+          const f = Math.max(0, (s.deadline - now) / (q.time * 1000));
+          bar.style.transform = `scaleX(${f})`;
+          bar.style.background = f < 0.25 ? "var(--o0)" : "var(--sun)";
+        }
+        raf = requestAnimationFrame(tick);
+      };
+      tick();
+    } else if (s.phase === "reveal") {
+      const a = s.answer, ok = a && a.correct;
+      pv.innerHTML = `<div class="center result ${ok ? "ok" : "bad"}">
+        <div class="emoji pop">${ok ? "✅" : a ? "❌" : "⏰"}</div>
+        <h2>${ok ? "¡Correcto!" : a ? "¡Uy, incorrecta!" : "¡Se acabó el tiempo!"}</h2>
+        ${ok ? `<div class="gain">+${fmt(p.lastGain)}</div>` : ""}
+        ${ok && p.streak > 1 ? `<p class="streak">🔥 ¡Racha de ${p.streak}!</p>` : ""}
+        ${!ok ? `<p>La respuesta correcta era:</p><div class="chosen opt ${optClass(q, q.correct)}">${shape(q, q.correct)} ${esc(q.options[q.correct])}</div>` : ""}
+        ${q.explain ? `<div class="explain">💡 ${esc(q.explain)}</div>` : ""}
+      </div>`;
+      navigator.vibrate && navigator.vibrate(ok ? [60] : [120, 60, 120]);
+    } else if (s.phase === "board") {
+      pv.innerHTML = `<div class="center"><p>Vas en el lugar</p><p class="big-rank pop">#${p.rank}</p><h2>de ${p.of} jugadores</h2><p class="score">${fmt(p.score)} pts</p>
+        ${s.ahead && s.ahead.diff === 0 ? `<p>¡Vas empatado con ${esc(s.ahead.name)}! 🤝</p>` : s.ahead ? `<p>Te faltan <b>${fmt(s.ahead.diff)}</b> pts para alcanzar a ${esc(s.ahead.name)} 💪</p>` : p.rank === 1 ? "<p>👑 ¡Vas en primer lugar!</p>" : ""}</div>`;
+    } else if (s.phase === "end") {
+      const medal = ["🥇", "🥈", "🥉"][p.rank - 1] || "🎉";
+      pv.innerHTML = `<div class="center"><div class="emoji pop">${medal}</div><h2>¡Terminaste en el lugar ${p.rank}!</h2><p class="score">${fmt(p.score)} pts</p>
+        <div class="card" style="width:100%;max-width:380px;margin-top:10px">${(s.podium || []).map((x, i) => `<div class="row" style="justify-content:space-between;font-weight:800;font-size:1.2rem"><span>${["🥇","🥈","🥉"][i]} ${esc(x.avatar)} ${esc(x.name)}</span><span>${fmt(x.score)}</span></div>`).join("")}</div>
+        <a class="btn sun" href="#/" style="margin-top:14px">Volver al inicio</a></div>`;
+    }
+  }
+}
+
+/* ---------- Elegir cuestionario (anfitrión) ---------- */
+async function createRoom(quizId, shuffle) {
+  try {
+    const { code, token } = await api("/api/rooms", { method: "POST", body: { quizId, shuffle } });
+    const hs = store.get("pg_host", {});
+    for (const k of Object.keys(hs)) if (Date.now() - hs[k].at > 86400000) delete hs[k];
+    hs[code] = { token, quizId, shuffle, at: Date.now() };
+    store.set("pg_host", hs);
+    location.hash = "#/host/" + code;
+  } catch (e) { toast(e.message); }
+}
+async function HostPick() {
+  app.innerHTML = `<main class="wide">
+    <a class="back" href="#/">‹ Inicio</a>
+    <div class="head"><h2>Elige un cuestionario</h2><a class="btn sun" href="#/edit/new">➕ Crear nuevo</a></div>
+    <label class="check"><input type="checkbox" id="shuf"> Mezclar el orden de las preguntas</label>
+    <div id="list"><div class="spinner"></div></div></main>`;
+  try {
+    const { quizzes } = await api("/api/quizzes");
+    const card = (q) => `<div class="qcard ${q.builtin ? "" : "mine"}">
+      <h3>${esc(q.title)}</h3><p>${esc(q.description || "")}</p>
+      <div class="meta">${q.count} preguntas</div>
+      <div class="row"><button class="btn sun" data-play="${esc(q.id)}">▶ Jugar</button>
+      <a class="btn ghost sm" href="#/edit/${esc(q.id)}">${q.builtin ? "Copiar y editar" : "✏️ Editar"}</a></div></div>`;
+    const mine = quizzes.filter((q) => !q.builtin), inc = quizzes.filter((q) => q.builtin);
+    $("#list").innerHTML =
+      (mine.length ? `<h3 class="section-t">Creados por la familia</h3><div class="grid">${mine.map(card).join("")}</div>` : "") +
+      `<h3 class="section-t">Incluidos</h3><div class="grid">${inc.map(card).join("")}</div>`;
+    $("#list").onclick = (e) => {
+      const b = e.target.closest("[data-play]");
+      if (b) { b.disabled = true; unlockAudio(); createRoom(b.dataset.play, $("#shuf").checked); }
+    };
+  } catch (e) { $("#list").innerHTML = `<p class="hint">No se pudo cargar: ${esc(e.message)}</p>`; }
+}
+
+/* ---------- Pantalla del anfitrión ---------- */
+function Host(code) {
+  const info = store.get("pg_host", {})[code];
+  if (!info) {
+    app.innerHTML = `<main class="narrow"><div class="center"><div class="emoji">🔒</div><h2>Esta sala se abrió en otro dispositivo</h2><p>Si quieres jugar, únete con el código.</p><a class="btn sun" href="#/join?c=${esc(code)}">Unirme como jugador</a><a class="btn ghost" href="#/host">Crear mi propia sala</a></div></main>`;
+    return;
+  }
+  let st = null, key = "", raf = 0, yt = null, ytTok = 0, started = false, lastBeep = 0;
+  const seen = new Set();
+  app.innerHTML = `<main class="host">
+    <header class="htop"><div class="brand">❓ El Preguntón</div><div class="hcode">Código <b>${esc(code)}</b></div>
+      <div class="htools"><button id="mute" class="icon" title="Sonido">${muted ? "🔇" : "🔊"}</button><button id="fs" class="icon" title="Pantalla completa">⛶</button></div></header>
+    <section id="hv" class="hview"><div class="center"><div class="spinner"></div></div></section>
+    <div id="net" class="net hide">Reconectando…</div></main>`;
+  $("#mute").onclick = () => { muted = !muted; store.set("pg_mute", muted); $("#mute").textContent = muted ? "🔇" : "🔊"; unlockAudio(); if (yt && yt.setVolume) yt[muted ? "mute" : "unMute"](); };
+  $("#fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch {} };
+  const sock = connect(wsUrl(code, { role: "host", token: info.token }), (m) => {
+    if (m.t === "error") {
+      $("#hv").innerHTML = `<div class="center"><div class="emoji">😕</div><h2>${esc(m.msg)}</h2><a class="btn sun" href="#/host">Crear otra sala</a></div>`;
+      return;
+    }
+    if (m.t === "state") { st = m; render(); }
+  }, (ok) => $("#net") && $("#net").classList.toggle("hide", ok));
+  const send = (o) => { unlockAudio(); if (!sock.send(o)) toast("Sin conexión, reintentando…"); };
+  cleanup = () => { sock.close(); cancelAnimationFrame(raf); destroyYT(); };
+
+  function destroyYT() { ytTok++; if (yt) { try { yt.destroy(); } catch {} yt = null; } }
+
+  function render() {
+    const s = st, k = s.phase + "|" + s.qi;
+    if (k === key) return live();
+    key = k; cancelAnimationFrame(raf); destroyYT();
+    const hv = $("#hv"), q = s.question;
+
+    if (s.phase === "lobby") {
+      hv.innerHTML = `<div class="lobby">
+          <div class="joinbox"><p>Entra desde tu celular a</p><div class="url">${esc(location.host)}</div><p>y escribe el código</p><div class="bigcode">${esc(code)}</div></div>
+          <div class="qr hide" id="qr" title="Escanea para unirte"></div></div>
+        <h2 class="qtitle">${esc(s.title)}</h2>
+        <div class="players" id="players"></div>
+        <div class="actions"><span id="pc"></span><button class="btn big sun" id="go">¡Comenzar! ▶</button></div>`;
+      drawQR(location.origin + "/#/join?c=" + code);
+      $("#go").onclick = () => { $("#go").disabled = true; send({ t: "next" }); };
+      $("#players").onclick = (e) => {
+        const c = e.target.closest("[data-pid]");
+        if (c && confirm("¿Sacar a " + c.dataset.name + " de la sala?")) send({ t: "kick", pid: c.dataset.pid });
+      };
+    } else if (s.phase === "question") {
+      started = false; lastBeep = 0;
+      const m = q.media;
+      hv.innerHTML = `<div class="qhead"><span class="pill">${s.qi + 1} / ${s.total}</span>
+          <div class="ring ready" id="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="track"/><circle cx="50" cy="50" r="44" class="prog" id="ringp"/></svg><b id="secs"></b></div>
+          <span class="pill" id="ans"></span></div>
+        <h1 class="qtext">${esc(q.text)}</h1>
+        <div class="qmedia">
+          ${q.image ? `<img src="${esc(q.image)}" alt="">` : ""}
+          ${m ? `<div class="yt ${m.show ? "show" : "hidden"}"><div id="ytp"></div></div>${m.show ? "" : `<div class="eq paused" id="eq"><i></i><i></i><i></i><i></i><i></i><span>¡Escucha!</span></div>`}
+                <button class="btn sun hide" id="playbtn">🔊 Tocar para escuchar</button>` : ""}
+        </div>
+        <div class="hopts wait" id="hopts">${q.options.map((o, i) => `<div class="opt ${optClass(q, i)}"><b>${shape(q, i)}</b><span>${esc(o)}</span></div>`).join("")}</div>
+        <div class="actions"><button class="btn ghost" id="skip">Terminar pregunta ⏭</button></div>`;
+      $("#skip").onclick = () => send({ t: "reveal" });
+      if (m) {
+        const tok = ytTok;
+        makeYT($("#ytp"), m).then((p) => {
+          if (tok !== ytTok) { try { p && p.destroy(); } catch {} return; }
+          yt = p;
+          if (!p) return toast("No se pudo cargar el video de YouTube");
+          if (muted) p.mute();
+          p.addEventListener("onStateChange", (e) => { const eq = $("#eq"); if (eq) eq.classList.toggle("paused", e.data !== 1); });
+          if (started) playClip();
+        });
+        $("#playbtn").onclick = () => { $("#playbtn").classList.add("hide"); playClip(true); };
+      }
+      tick();
+    } else if (s.phase === "reveal") {
+      const max = Math.max(1, ...s.counts);
+      const right = s.counts[q.correct] || 0;
+      hv.innerHTML = `<div class="qhead"><span class="pill">${s.qi + 1} / ${s.total}</span><span class="pill">✅ ${right} de ${s.answered} acertaron</span></div>
+        <h1 class="qtext sm">${esc(q.text)}</h1>
+        <div class="bars">${q.options.map((o, i) => `<div class="barcol ${i === q.correct ? "right" : "wrong"}">
+            <div class="bar ${optClass(q, i)}" style="--h:${(s.counts[i] || 0) / max}"><span>${s.counts[i] || 0}</span></div>
+            <div class="blabel opt ${optClass(q, i)}">${shape(q, i)} ${esc(o)} ${i === q.correct ? "✔" : ""}</div></div>`).join("")}</div>
+        ${q.explain ? `<div class="explain">💡 ${esc(q.explain)}</div>` : ""}
+        ${q.media ? `<div class="qmedia"><div class="yt show"><div id="ytp"></div></div></div>` : ""}
+        <div class="actions"><button class="btn big sun" id="nx">${s.qi + 1 >= s.total ? "Ver ganadores 🏆" : "Ver puntajes ➜"}</button></div>`;
+      $("#nx").onclick = () => send({ t: "next" });
+      if (q.media) { const tok = ytTok; makeYT($("#ytp"), q.media, { controls: 1 }).then((p) => { if (tok !== ytTok) { try { p && p.destroy(); } catch {} } else yt = p; }); }
+      jingle(right ? [523, 659, 784] : [392, 330]);
+    } else if (s.phase === "board") {
+      const top = s.players.slice(0, 5);
+      hv.innerHTML = `<h1 class="qtext sm">Tabla de puntajes</h1>
+        <ol class="board">${top.map((p, i) => `<li style="--d:${i * 90}ms"><span class="pos">${i + 1}</span><span class="av">${esc(p.avatar)}</span><span class="nm">${esc(p.name)}</span>
+          ${p.streak > 1 ? `<span class="fire">🔥${p.streak}</span>` : ""}${p.lastGain ? `<span class="plus">+${fmt(p.lastGain)}</span>` : ""}<b>${fmt(p.score)}</b></li>`).join("")}</ol>
+        ${s.players.length > 5 ? `<p class="hint">…y ${s.players.length - 5} más</p>` : ""}
+        <div class="actions"><button class="btn big sun" id="nx">Siguiente pregunta ➜</button></div>`;
+      $("#nx").onclick = () => send({ t: "next" });
+    } else if (s.phase === "end") {
+      const [a, b, c] = s.players;
+      const pod = (p, n) => p ? `<div class="pod p${n}"><div class="pav">${esc(p.avatar)}</div><div class="nm">${esc(p.name)}</div><div class="sc">${fmt(p.score)} pts</div><div class="step">${n}</div></div>` : `<div class="pod"></div>`;
+      hv.innerHTML = `<h1 class="qtext sm">🏆 ¡Tenemos ganadores!</h1>
+        <div class="podium">${pod(b, 2)}${pod(a, 1)}${pod(c, 3)}</div>
+        ${s.players.length > 3 ? `<ol class="board small" start="4">${s.players.slice(3).map((p, i) => `<li style="--d:${900 + i * 80}ms"><span class="pos">${i + 4}</span><span class="av">${esc(p.avatar)}</span><span class="nm">${esc(p.name)}</span><b>${fmt(p.score)}</b></li>`).join("")}</ol>` : ""}
+        <div class="actions"><button class="btn sun" id="again">🔁 Jugar otra vez</button><a class="btn ghost" href="#/host">Elegir otro cuestionario</a><a class="btn ghost" href="#/">Inicio</a></div>`;
+      $("#again").onclick = () => createRoom(info.quizId, info.shuffle);
+      jingle([523, 659, 784, 1047, 784, 1047], 160);
+      confetti();
+    }
+    live();
+  }
+
+  function live() {
+    const s = st;
+    if (s.phase === "lobby") {
+      const ps = s.players;
+      $("#players").innerHTML = ps.length
+        ? ps.map((p) => `<button class="chip ${p.online ? "" : "off"} ${seen.has(p.pid) ? "" : "new"}" data-pid="${esc(p.pid)}" data-name="${esc(p.name)}" title="Toca para sacar"><span class="a">${esc(p.avatar)}</span>${esc(p.name)}</button>`).join("")
+        : `<p class="hint">Esperando jugadores…</p>`;
+      ps.forEach((p) => { if (!seen.has(p.pid)) { seen.add(p.pid); beep(980, 0.08, "triangle"); } });
+      const n = s.players.filter((p) => p.online).length;
+      $("#pc").textContent = n === 1 ? "1 jugador" : n + " jugadores";
+      $("#go").disabled = n === 0;
+    } else if (s.phase === "question") {
+      $("#ans").textContent = `${s.answered} / ${s.expected} 🙋`;
+    }
+  }
+
+  function playClip(force) {
+    if (!yt || !st.question || !st.question.media) return;
+    const m = st.question.media;
+    try { yt.seekTo(m.start || 0, true); yt.playVideo(); } catch {}
+    if (!force) setTimeout(() => { try { if (yt && yt.getPlayerState() !== 1) $("#playbtn") && $("#playbtn").classList.remove("hide"); } catch {} }, 1800);
+  }
+
+  function tick() {
+    const s = st; if (s.phase !== "question") return;
+    const q = s.question, now = clock.now(), ring = $("#ring"); if (!ring) return;
+    const C = 276.46; let secs, frac;
+    if (now < s.qStart) {
+      secs = Math.ceil((s.qStart - now) / 1000); frac = 1 - (s.qStart - now) / 3000;
+      if (secs !== lastBeep) { lastBeep = secs; beep(440, 0.1); }
+    } else {
+      if (!started) { started = true; ring.classList.remove("ready"); $("#hopts").classList.remove("wait"); beep(880, 0.25, "triangle"); playClip(); lastBeep = 0; }
+      const left = Math.max(0, s.deadline - now); secs = Math.ceil(left / 1000); frac = left / (q.time * 1000);
+      ring.classList.toggle("hurry", secs <= 5);
+      if (!q.media && secs <= 5 && secs > 0 && secs !== lastBeep) { lastBeep = secs; beep(720, 0.07, "square", 0.06); }
+    }
+    $("#secs").textContent = secs;
+    $("#ringp").style.strokeDashoffset = C * (1 - Math.max(0, Math.min(1, frac)));
+    raf = requestAnimationFrame(tick);
+  }
+}
+
+function drawQR(url, n = 0) {
+  const el = $("#qr"); if (!el) return;
+  if (!window.qrcode) { if (n < 40) setTimeout(() => drawQR(url, n + 1), 300); else el.classList.add("hide"); return; }
+  try {
+    const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+    el.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 1, scalable: true });
+    el.classList.remove("hide");
+  } catch { el.classList.add("hide"); }
+}
+
+function confetti() {
+  const c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c);
+  const x = c.getContext("2d"); const W = (c.width = innerWidth), H = (c.height = innerHeight);
+  const cols = ["#ffcf3f", "#ff5a5f", "#16b3a3", "#8b5cf6", "#ffa62b", "#fff"];
+  const ps = Array.from({ length: 180 }, () => ({ x: Math.random() * W, y: -20 - Math.random() * H, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3, s: 6 + Math.random() * 8, c: cols[(Math.random() * cols.length) | 0] }));
+  const t0 = performance.now();
+  (function f(t) {
+    x.clearRect(0, 0, W, H);
+    for (const p of ps) { p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+    if (t - t0 < 6000 && c.isConnected) requestAnimationFrame(f); else c.remove();
+  })(t0);
+}
+
+/* ---------- Editor de cuestionarios ---------- */
+const blankQ = () => ({ type: "quiz", text: "", options: ["", "", "", ""], correct: 0, time: 20 });
+async function Editor(id) {
+  app.innerHTML = `<main class="narrow"><div class="spinner"></div></main>`;
+  let quiz = { title: "", description: "", questions: [] }, copied = false;
+  const cfg = await api("/api/config").catch(() => ({ ai: false, keySet: false }));
+  if (id !== "new") {
+    try {
+      const q = await api("/api/quizzes/" + encodeURIComponent(id));
+      quiz = { title: q.title, description: q.description || "", questions: q.questions || [] };
+      if (q.builtin) { copied = true; quiz.title += " (mi versión)"; id = "new"; }
+    } catch (e) { toast(e.message); id = "new"; }
+  }
+  quiz.questions = quiz.questions.map((q) => ({ ...q, options: q.type === "tf" ? ["Verdadero", "Falso"] : [...q.options, "", "", "", ""].slice(0, 4) }));
+  if (!quiz.questions.length) quiz.questions.push(blankQ());
+  let open = quiz.questions.length === 1 ? 0 : -1;
+  let dirty = false;
+
+  function qCard(q, i) {
+    const m = q.media;
+    const isOpen = i === open;
+    const tags = (q.image ? "🖼️" : "") + (m ? (m.show ? "📺" : "🎵") : "") + (q.type === "tf" ? " V/F" : "");
+    return `<div class="qed" data-i="${i}">
+      <div class="qed-h" data-act="toggle"><span class="n">${i + 1}</span><span class="t ${q.text ? "" : "empty"}">${esc(q.text || "Pregunta sin texto")}</span><span class="tags">${tags}</span><span>${isOpen ? "▴" : "▾"}</span></div>
+      ${isOpen ? `<div class="qed-b">
+        <div class="row">
+          <label>Tipo<select data-f="type"><option value="quiz" ${q.type !== "tf" ? "selected" : ""}>Alternativas</option><option value="tf" ${q.type === "tf" ? "selected" : ""}>Verdadero o falso</option></select></label>
+          <label>Tiempo<select data-f="time">${[5, 10, 15, 20, 30, 45, 60, 90].map((t) => `<option value="${t}" ${q.time == t ? "selected" : ""}>${t} seg</option>`).join("")}</select></label>
+        </div>
+        <label>Pregunta<textarea data-f="text" rows="2" maxlength="300" placeholder="Escribe la pregunta…">${esc(q.text)}</textarea></label>
+        <div class="stack">${q.options.map((o, j) => `<div class="optrow">
+            <span class="sw opt ${optClass(q, j)}">${shape(q, j)}</span>
+            <input type="text" data-f="opt" data-j="${j}" value="${esc(o)}" maxlength="120" placeholder="${j < 2 ? "Alternativa " + (j + 1) : "Alternativa " + (j + 1) + " (opcional)"}" ${q.type === "tf" ? "readonly" : ""}>
+            <label class="rc"><input type="radio" name="c${i}" data-f="correct" value="${j}" ${q.correct === j ? "checked" : ""}>correcta</label></div>`).join("")}</div>
+        <label>Explicación para aprender (opcional)<input data-f="explain" maxlength="240" value="${esc(q.explain || "")}" placeholder="Se muestra después de responder"></label>
+        <div class="extra">
+          <label>Imagen (link https, opcional)<input data-f="image" value="${esc(q.image || "")}" placeholder="https://…/foto.jpg"></label>
+          <label>🎵 Audio o video de YouTube (opcional)<input data-f="yt" value="${esc(m ? m.youtube : "")}" placeholder="Pega el link de YouTube"></label>
+          ${m ? `<div class="row">
+              <label>Empieza en (m:ss)<input data-f="ytstart" value="${mmss(m.start || 0)}" inputmode="numeric"></label>
+              <label>Dura (seg)<input data-f="ytdur" type="number" min="3" max="120" value="${m.duration || 15}"></label></div>
+            <label class="check"><input type="checkbox" data-f="ytshow" ${m.show ? "checked" : ""}> Mostrar el video (si no, solo se escucha: ideal para "adivina la canción")</label>
+            <button class="btn ghost sm" data-act="test">▶ Probar fragmento</button><div class="ytbox"></div>` : `<p class="note">Ej.: "¿Qué animal hace este sonido?" o "¿Cómo se llama esta canción?". Pega el link y elige desde qué segundo suena.</p>`}
+        </div>
+        <div class="tools">
+          <button class="btn ghost sm" data-act="up" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="btn ghost sm" data-act="down" ${i === quiz.questions.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="btn ghost sm" data-act="dup">Duplicar</button>
+          <button class="btn danger sm" data-act="del">Eliminar</button>
+        </div>
+      </div>` : ""}
+    </div>`;
+  }
+
+  let drawing = false;
+  function draw() {
+    drawing = true;
+    try { drawInner(); } finally { drawing = false; }
+  }
+  function drawInner() {
+    const savedKey = store.get("pg_key", "");
+    app.innerHTML = `<main class="narrow">
+      <a class="back" href="#/host">‹ Cuestionarios</a>
+      <h2>${id === "new" ? "Nuevo cuestionario" : "Editar cuestionario"}</h2>
+      ${copied ? `<div class="banner">Estás editando una copia de un cuestionario incluido. Al guardar quedará en "Creados por la familia".</div>` : ""}
+      <div class="card stack">
+        <label>Nombre<input id="title" maxlength="80" value="${esc(quiz.title)}" placeholder="Ej: Trivia de la familia Pérez"></label>
+        <label>Descripción (opcional)<input id="desc" maxlength="160" value="${esc(quiz.description)}" placeholder="De qué se trata"></label>
+      </div>
+      <details class="card ai" style="margin-top:14px" ${quiz.questions.length === 1 && !quiz.questions[0].text ? "open" : ""}>
+        <summary>✨ Generar preguntas con IA</summary>
+        ${cfg.ai ? `<div class="stack">
+          <label>Tema<input id="aitopic" maxlength="200" placeholder="Ej: dinosaurios, el sistema solar, historia de Chile…"></label>
+          <div class="row">
+            <label>Cantidad<select id="aicount">${[5, 8, 10, 15].map((n) => `<option ${n === 8 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+            <label>Para<select id="ailevel"><option value="familia">Toda la familia</option><option value="ninos">Niños</option><option value="adultos">Adultos</option></select></label>
+          </div>
+          ${cfg.keySet ? `<label>Clave de la IA<input id="aikey" type="password" value="${esc(savedKey)}" autocomplete="current-password" placeholder="Solo la conoce quien administra"></label>
+          <label class="check"><input type="checkbox" id="airem" ${savedKey ? "checked" : ""}> Recordar la clave en este dispositivo</label>` : ""}
+          <button class="btn violet" id="aigo" style="width:100%">✨ Generar preguntas</button>
+          <p class="note">Las preguntas se agregan al final; revísalas antes de guardar.</p></div>`
+        : `<p class="note">La IA no está activada en el servidor.</p>`}
+      </details>
+      <h3 class="section-t">Preguntas (${quiz.questions.length})</h3>
+      <div id="qs">${quiz.questions.map(qCard).join("")}</div>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="addq" style="flex:1">➕ Agregar pregunta</button></div>
+      <div class="savebar">
+        <button class="btn sun" id="save">💾 Guardar</button>
+        ${id !== "new" ? `<button class="btn violet" id="play">▶ Jugar</button><button class="btn danger" id="del">Eliminar</button>` : ""}
+      </div></main>`;
+    bind();
+  }
+
+  function bind() {
+    $("#title").oninput = (e) => { quiz.title = e.target.value; dirty = true; };
+    $("#desc").oninput = (e) => { quiz.description = e.target.value; dirty = true; };
+    $("#addq").onclick = () => { quiz.questions.push(blankQ()); open = quiz.questions.length - 1; draw(); $(`.qed[data-i="${open}"]`).scrollIntoView({ behavior: "smooth" }); };
+    $("#save").onclick = save;
+    if ($("#play")) $("#play").onclick = async () => { if (dirty && !(await save())) return; createRoom(id, false); };
+    if ($("#del")) $("#del").onclick = del;
+    if ($("#aigo")) $("#aigo").onclick = generate;
+    const qs = $("#qs");
+    qs.oninput = qs.onchange = (e) => {
+      const el = e.target, f = el.dataset.f; if (!f || drawing) return;
+      const i = +el.closest(".qed").dataset.i, q = quiz.questions[i];
+      dirty = true;
+      if (f === "text") { q.text = el.value; const t = $(`.qed[data-i="${i}"] .t`); t.textContent = el.value || "Pregunta sin texto"; t.classList.toggle("empty", !el.value); }
+      else if (f === "opt") q.options[+el.dataset.j] = el.value;
+      else if (f === "correct") q.correct = +el.value;
+      else if (f === "time") q.time = +el.value;
+      else if (f === "explain") q.explain = el.value;
+      else if (f === "image") q.image = el.value.trim();
+      else if (f === "type" && e.type === "change") {
+        q.type = el.value;
+        q.options = q.type === "tf" ? ["Verdadero", "Falso"] : ["", "", "", ""];
+        q.correct = 0; draw();
+      } else if (f === "yt" && e.type === "change") {
+        const v = el.value.trim();
+        if (!v) delete q.media;
+        else if (!parseYT(v)) { toast("Ese link de YouTube no parece válido"); return; }
+        else q.media = { youtube: v, start: ytStartFromUrl(v) ?? (q.media ? q.media.start : 0), duration: q.media ? q.media.duration : 15, show: q.media ? q.media.show : false };
+        draw();
+      } else if (f === "ytstart" && q.media) q.media.start = parseMMSS(el.value);
+      else if (f === "ytdur" && q.media) q.media.duration = Math.max(3, Math.min(120, +el.value || 15));
+      else if (f === "ytshow" && q.media) q.media.show = el.checked;
+    };
+    qs.onclick = async (e) => {
+      const b = e.target.closest("[data-act]"); if (!b) return;
+      const i = +b.closest(".qed").dataset.i, Q = quiz.questions;
+      const act = b.dataset.act;
+      if (act === "toggle") open = open === i ? -1 : i;
+      else if (act === "up" && i > 0) { [Q[i - 1], Q[i]] = [Q[i], Q[i - 1]]; open = i - 1; }
+      else if (act === "down" && i < Q.length - 1) { [Q[i + 1], Q[i]] = [Q[i], Q[i + 1]]; open = i + 1; }
+      else if (act === "dup") { Q.splice(i + 1, 0, JSON.parse(JSON.stringify(Q[i]))); open = i + 1; }
+      else if (act === "del") { if (Q.length === 1) { Q[0] = blankQ(); } else Q.splice(i, 1); open = -1; }
+      else if (act === "test") {
+        const m = Q[i].media; const box = b.nextElementSibling;
+        if (!m) return;
+        box.innerHTML = `<div class="ytprev"><div></div></div>`;
+        const p = await makeYT(box.querySelector(".ytprev div"), { youtube: parseYT(m.youtube), start: m.start, duration: m.duration }, { controls: 1 });
+        if (!p) { box.innerHTML = `<p class="note">No se pudo cargar ese video (puede que no permita insertarse en otras páginas).</p>`; return; }
+        try { p.playVideo(); } catch {}
+        return;
+      } else return;
+      dirty = true; draw();
+      const el = $(`.qed[data-i="${open}"]`); if (el) el.scrollIntoView({ block: "nearest" });
+    };
+  }
+
+  function prepare() {
+    const out = [];
+    for (let i = 0; i < quiz.questions.length; i++) {
+      const q = quiz.questions[i];
+      if (!q.text.trim()) {
+        if (quiz.questions.length > 1 && q.options.every((o) => !o.trim() || q.type === "tf") && !q.media) continue; // pregunta vacía: se omite
+        throw [i, "La pregunta " + (i + 1) + " no tiene texto"];
+      }
+      const opts = []; let corr = -1;
+      q.options.forEach((o, j) => { if (o.trim()) { if (j === q.correct) corr = opts.length; opts.push(o.trim()); } });
+      if (opts.length < 2) throw [i, "La pregunta " + (i + 1) + " necesita al menos 2 alternativas"];
+      if (corr < 0) throw [i, "Marca la alternativa correcta en la pregunta " + (i + 1)];
+      const c = { type: q.type, text: q.text.trim(), options: opts, correct: corr, time: q.time };
+      if (q.explain && q.explain.trim()) c.explain = q.explain.trim();
+      if (q.image) { if (!/^https:\/\//i.test(q.image)) throw [i, "La imagen de la pregunta " + (i + 1) + " debe ser un link https"]; c.image = q.image; }
+      if (q.media) c.media = { ...q.media, youtube: parseYT(q.media.youtube) };
+      out.push(c);
+    }
+    if (!out.length) throw [0, "Agrega al menos una pregunta"];
+    return out;
+  }
+
+  async function save() {
+    let questions;
+    try { questions = prepare(); } catch (err) {
+      if (Array.isArray(err)) { toast(err[1]); open = err[0]; draw(); const el = $(`.qed[data-i="${open}"]`); el && el.scrollIntoView({ behavior: "smooth" }); return false; }
+      throw err;
+    }
+    if (!quiz.title.trim()) { toast("Ponle un nombre al cuestionario"); $("#title").focus(); return false; }
+    const tokens = store.get("pg_tokens", {});
+    const body = { quiz: { title: quiz.title, description: quiz.description, questions }, id: id === "new" ? undefined : id, editToken: tokens[id], key: store.get("pg_key", "") || undefined };
+    const btn = $("#save"); btn.disabled = true;
+    try {
+      let r;
+      try { r = await api("/api/quizzes", { method: "POST", body }); }
+      catch (e) {
+        if (e.status !== 403) throw e;
+        const k = prompt("Este cuestionario se creó en otro dispositivo. Escribe la clave de administrador para guardarlo:");
+        if (!k) throw new Error("No se guardó");
+        r = await api("/api/quizzes", { method: "POST", body: { ...body, key: k } });
+      }
+      tokens[r.id] = r.editToken; store.set("pg_tokens", tokens);
+      dirty = false; copied = false;
+      if (id === "new") { id = r.id; history.replaceState(null, "", "#/edit/" + r.id); draw(); }
+      toast("¡Guardado! ✔");
+      return true;
+    } catch (e) { toast(e.message); return false; }
+    finally { if ($("#save")) $("#save").disabled = false; }
+  }
+
+  async function del() {
+    if (!confirm("¿Eliminar este cuestionario? No se puede deshacer.")) return;
+    const tokens = store.get("pg_tokens", {});
+    try {
+      try { await api("/api/quizzes/" + id, { method: "DELETE", body: { editToken: tokens[id], key: store.get("pg_key", "") || undefined } }); }
+      catch (e) {
+        if (e.status !== 403) throw e;
+        const k = prompt("Escribe la clave de administrador para eliminarlo:"); if (!k) return;
+        await api("/api/quizzes/" + id, { method: "DELETE", body: { key: k } });
+      }
+      toast("Eliminado"); location.hash = "#/host";
+    } catch (e) { toast(e.message); }
+  }
+
+  async function generate() {
+    const topic = $("#aitopic").value.trim(), key = $("#aikey") ? $("#aikey").value.trim() : "";
+    if (!topic) return toast("Escribe un tema");
+    if (cfg.keySet && !key) return toast("Escribe la clave");
+    const btn = $("#aigo"); btn.disabled = true; btn.innerHTML = `<span class="spin">✨</span> Pensando preguntas…`;
+    try {
+      const r = await api("/api/generate", { method: "POST", body: { key, topic, count: +$("#aicount").value, level: $("#ailevel").value } });
+      if ($("#airem")) store.set("pg_key", $("#airem").checked ? key : "");
+      const Q = quiz.questions;
+      if (Q.length === 1 && !Q[0].text.trim()) Q.pop();
+      for (const q of r.questions) Q.push({ ...q, options: q.type === "tf" ? ["Verdadero", "Falso"] : [...q.options, "", "", "", ""].slice(0, 4) });
+      if (!quiz.title.trim()) quiz.title = topic.charAt(0).toUpperCase() + topic.slice(1);
+      dirty = true; open = -1; draw();
+      toast(`Se agregaron ${r.questions.length} preguntas ✨`);
+      $("#qs").scrollIntoView({ behavior: "smooth" });
+    } catch (e) {
+      toast(e.message);
+      if (e.status === 401) store.set("pg_key", "");
+      btn.disabled = false; btn.textContent = "✨ Generar preguntas";
+    }
+  }
+
+  draw();
+  addEventListener("beforeunload", warn);
+  function warn(e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } }
+  cleanup = () => removeEventListener("beforeunload", warn);
+}
+
+route();
+</script>
+</body>
+</html>
